@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Disaster Tweet Classification</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, Helvetica, sans-serif;
+            background: linear-gradient(135deg, #eef2ff, #f8fafc);
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 25px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 720px;
+            background: #ffffff;
+            padding: 35px;
+            border-radius: 18px;
+            box-shadow: 0 12px 35px rgba(15, 23, 42, 0.10);
+        }
+
+        .heading {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .heading h1 {
+            color: #1d4ed8;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .heading p {
+            color: #64748b;
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 15px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            resize: vertical;
+            font-family: inherit;
+            font-size: 15px;
+            line-height: 1.5;
+            outline: none;
+        }
+
+        textarea:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        button {
+            width: 100%;
+            margin-top: 18px;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            background: #2563eb;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .result {
+            display: none;
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 12px;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+        }
+
+        .result h2 {
+            margin-top: 0;
+            color: #1e293b;
+        }
+
+        .result p {
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+
+        .prediction-label {
+            font-size: 21px;
+            font-weight: bold;
+        }
+
+        .error {
+            display: none;
+            margin-top: 18px;
+            padding: 13px;
+            border-radius: 8px;
+            color: #991b1b;
+            background: #fee2e2;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 25px;
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 22px;
+            }
+
+            .heading h1 {
+                font-size: 23px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="container">
+
+        <header class="heading">
+
+            <h1>Disaster Tweet Classification</h1>
+
+            <p>
+                Enter a tweet below to predict whether
+                it is related to a disaster.
+            </p>
+
+        </header>
+
+        <form id="predictionForm">
+
+            <label for="tweetText">
+                Enter Tweet Text
+            </label>
+
+            <textarea
+                id="tweetText"
+                name="tweet_text"
+                placeholder="Example: A massive earthquake has hit the city and people need help."
+                required
+            ></textarea>
+
+            <button type="submit" id="predictButton">
+                Predict Tweet
+            </button>
+
+        </form>
+
+        <div
+            id="errorMessage"
+            class="error"
+            role="alert"
+        ></div>
+
+        <section
+            id="resultSection"
+            class="result"
+            aria-live="polite"
+        >
+
+            <h2>Prediction Result</h2>
+
+            <p>
+                <strong>Classification:</strong>
+                <span
+                    id="predictionLabel"
+                    class="prediction-label"
+                ></span>
+            </p>
+
+            <p>
+                <strong>Disaster Probability:</strong>
+                <span id="disasterProbability"></span>
+            </p>
+
+            <p>
+                <strong>Classification Threshold:</strong>
+                <span id="classificationThreshold"></span>
+            </p>
+
+            <p>
+                <strong>Cleaned Tweet:</strong>
+                <span id="cleanedTweet"></span>
+            </p>
+
+        </section>
+
+        <footer class="footer">
+            NLP Project | Disaster Tweet Classification
+        </footer>
+
+    </main>
+
+    <script>
+        const predictionForm = document.getElementById(
+            "predictionForm"
+        );
+
+        const tweetText = document.getElementById(
+            "tweetText"
+        );
+
+        const predictButton = document.getElementById(
+            "predictButton"
+        );
+
+        const errorMessage = document.getElementById(
+            "errorMessage"
+        );
+
+        const resultSection = document.getElementById(
+            "resultSection"
+        );
+
+        predictionForm.addEventListener(
+            "submit",
+            async function(event) {
+
+                event.preventDefault();
+
+                const tweet = tweetText.value.trim();
+
+                errorMessage.style.display = "none";
+                resultSection.style.display = "none";
+
+                if (!tweet) {
+
+                    errorMessage.textContent =
+                        "Please enter a tweet before prediction.";
+
+                    errorMessage.style.display = "block";
+
+                    return;
+                }
+
+                predictButton.disabled = true;
+                predictButton.textContent = "Predicting...";
+
+                try {
+
+                    const response = await fetch(
+                        "/predict",
+                        {
+                            method: "POST",
+
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+
+                            body: JSON.stringify({
+                                tweet_text: tweet
+                            })
+                        }
+                    );
+
+                    const data = await response.json();
+
+                    if (!response.ok || !data.success) {
+
+                        throw new Error(
+                            data.error || "Prediction failed."
+                        );
+                    }
+
+                    document.getElementById(
+                        "predictionLabel"
+                    ).textContent = data.prediction_label;
+
+                    document.getElementById(
+                        "disasterProbability"
+                    ).textContent =
+                        data.disaster_probability_percent + "%";
+
+                    document.getElementById(
+                        "classificationThreshold"
+                    ).textContent =
+                        (data.threshold * 100).toFixed(0) + "%";
+
+                    document.getElementById(
+                        "cleanedTweet"
+                    ).textContent = data.cleaned_tweet;
+
+                    resultSection.style.display = "block";
+
+                } catch (error) {
+
+                    errorMessage.textContent = error.message;
+
+                    errorMessage.style.display = "block";
+
+                } finally {
+
+                    predictButton.disabled = false;
+
+                    predictButton.textContent = "Predict Tweet";
+                }
+            }
+        );
+    </script>
+
+</body>
+</html>
