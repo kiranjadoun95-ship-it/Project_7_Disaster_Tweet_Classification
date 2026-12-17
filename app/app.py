@@ -1,6 +1,7 @@
 
 import re
 import os
+import sys
 import html
 import pickle
 import unicodedata
@@ -30,6 +31,16 @@ if not MODEL_PATH.is_file():
     raise FileNotFoundError(
         f"Saved model file not found: {MODEL_PATH}"
     )
+def threshold_logistic_tokenizer(text):
+    return re.findall(
+        r"(?<![a-z0-9-])[a-z]+(?:'[a-z]+)*(?![a-z0-9-])",
+        str(text).lower()
+    )
+setattr(
+    sys.modules["__main__"],
+    "threshold_logistic_tokenizer",
+    threshold_logistic_tokenizer
+)
 
 with open(MODEL_PATH, "rb") as file:
     MODEL_BUNDLE = pickle.load(file)
