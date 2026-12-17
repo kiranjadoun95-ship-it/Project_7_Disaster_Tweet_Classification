@@ -719,7 +719,7 @@ python .\app\app.py
 After starting the application, the following local address was opened in a web browser:
 
 ```text
-http://127.0.0.1:5000/
+https://project-7-disaster-tweet-classification.onrender.com/
 ```
 
 This allowed the application to be accessed locally for testing.
